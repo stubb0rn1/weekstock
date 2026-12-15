@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekstock | 急ぎの注文と事前購入</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#153538;font:15px/1.75 "Yu Gothic UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1050px,94%);margin:auto;padding:24px 0 60px}header,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid #cbdad6;padding-bottom:18px}b{font:700 23px Arial;letter-spacing:-1px}b span,a,em{color:#007461}a{font-weight:600}em{font:700 14px Arial;margin-right:12px}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.4;margin:30px 0 8px}p{margin:6px 0 14px;color:#496566}h2{font-size:19px;margin:0 0 8px}
+section,.hero{background:white;padding:clamp(14px,3vw,26px);border-radius:15px;border:1px solid #d8e4df;margin:16px 0}
+.hero{background:#103f40;color:white;display:grid;grid-template-columns:1fr 1.3fr;gap:26px;align-items:center}.hero p{color:#bde8df;margin:0}.hero strong{font-size:clamp(22px,3vw,31px);display:block}
+label{display:block;margin:8px 0;font-size:16px}input{width:18px;height:18px;accent-color:#00af8b;vertical-align:middle}small{color:#536f70}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{padding:9px;border-bottom:1px solid #e3ece9}th{font-size:13px;background:#eff5f3}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}svg{width:100%}summary{cursor:pointer;color:#007461;margin-top:15px}code{font-size:15px}
+@media(max-width:720px){.hero,.grid{grid-template-columns:1fr;gap:8px}body{font-size:14px}}
+</style>
+<main>
+<header><b><span>▥</span> Weekstock</b><a href="index.html">← 週間需要予測</a><small>シミュレーション　／　架空データ</small></header>
+<a href="supply.html">← SCMS 納品実績の分析</a>
+<h1>明日の急な注文に備えて、今日100個買うか？</h1>
+<p>A向けの100個は確保済み。Bから注文が入ると、2日後までに200個が必要です。通常便は3日かかります。</p>
+<div class="hero"><div>今日わかっていること
+<label><input type="checkbox" id="inquiry" checked> Bから見積もり依頼があった</label>
+<label><input type="checkbox" id="peak"> 繁忙期にあたる</label></div>
+<div aria-live="polite"><p id="prob"></p><strong id="decision"></strong><div id="compare"></div><p>事前購入の分岐点　16.81%</p></div></div>
+<small>チェックを切り替えると、今日の予測と判断が変わります。検証結果は、学習に使わなかった300件の集計です。</small>
+<section><div class="row"><h2><em>01</em>注文記録と予測に使う情報</h2><a id="csv" download="rush-simulated.csv">全1,200件をCSVで保存 ↓</a></div>
+<p>1行が独立した1回の判断です。見積もり依頼と繁忙期だけで、翌日の受注の有無を予測します。</p>
+<div class="scroll"><table><thead><tr><th>例</th><th>見積もり依頼</th><th>繁忙期</th><th>翌日の受注</th><th>特急の上限</th><th>特急の遅れ</th></tr></thead><tbody id="data"></tbody></table></div>
+<small>先頭5件。特急の上限と遅れは費用の検証用に生成した値です。予測には使いません。</small></section>
+<section><h2><em>02</em>先頭900件で注文確率を推定</h2>
+<div class="grid"><div><p>固定確率は学習期間の受注率です。ロジスティック回帰では、見積もり依頼と繁忙期の組み合わせごとに確率が変わります。</p>
+<div id="coeff"></div><small>勾配降下法　学習率 0.5　更新 500回</small></div>
+<div><small>学習時の対数損失　／　横軸は更新回数</small><svg viewBox="0 0 460 150" role="img" aria-label="学習損失の推移"><path d="M42 10V120H448" stroke="#bdcfca" fill="none"/><path id="curve" stroke="#00836c" stroke-width="3" fill="none"/><g fill="#486260" font-size="13"><text x="4" y="18">0.70</text><text x="4" y="120">0.35</text><text x="40" y="141">0</text><text x="228" y="141">250</text><text x="420" y="141">500</text></g></svg></div></div></section>
+<section><h2><em>03</em>残り300件で予測精度を比較</h2>
+<p>実際に注文が入ったのは <span id="orders"></span> 件です。どちらの指標も、値が小さいほど予測誤差が小さくなります。</p>
+<div class="scroll"><table><thead><tr><th>予測方法</th><th>ブライアスコア</th><th>対数損失</th></tr></thead><tbody id="scores"></tbody></table></div></section>
+<section><h2><em>04</em>事前購入が有利になる条件</h2>
+<p>注文がなければ、100個を先に買うと回収できない費用が100円残ります。注文があれば、特急料金と遅延損失を平均495円節約できます。</p>
+<strong>損益分岐点 ＝ 100 ÷ (100 ＋ 495) ≈ 16.81%</strong>
+<details><summary>納期・価格と計算の内訳</summary>
+<p>今日が0日目。明日受注した場合、納期は3日目です。今日の通常便は3日目に、明日の通常便は4日目に届きます。分納を認めます。</p>
+<p>通常単価10円、余剰品の回収額9円、特急加算3円、遅延損失は1個1日6円。保管費はゼロです。受注時に特急枠を確認し、不足分は通常便で補います。</p>
+<p>特急枠は0個、100個、200個の順に20%、30%、50%。特急は85%で納期どおり、15%で1日遅れます。受注時の平均費用は、待つと2,927円、先に買うと2,432円です。</p></details></section>
+<section><h2><em>05</em>同じ300件で費用と納品実績を比較</h2>
+<div class="scroll"><table><thead><tr><th>予測方法</th><th>事前購入回数</th><th>平均費用</th><th>全数納期遵守率</th><th>納期内の数量割合</th></tr></thead><tbody id="results"></tbody></table></div>
+<p id="delta"></p><small>平均費用は注文のない回も含むB向けの追加費用です。納期の指標は受注分だけで計算します。A向けの資材は転用しません。</small></section>
+<footer>学習用の仮定です。実際の企業の受注率や価格、削減実績を示すものではありません。</footer>
+</main>
+<script src="rush.js"></script>
+<script>
+const el=id=>document.getElementById(id), pct=x=>(100*x).toFixed(2)+'%', yen=x=>x.toFixed(2)+'円';
+const {rows,model,base,fixed,learned}=experiment();
+function update(){
+  const p=model.predict({inquiry:+el('inquiry').checked,peak:+el('peak').checked});
+  el('prob').textContent='明日の受注確率　'+pct(p);
+  el('decision').textContent=choose(p)?'今日、通常便で100個購入':'今日は購入せず、受注を待つ';
+  el('compare').textContent='期待費用　事前購入 '+yen(expected(p,true))+'　待機 '+yen(expected(p,false));
+}
+document.querySelectorAll('input').forEach(x=>x.onchange=update);update();
+function row(id,values){const tr=el(id).insertRow();for(const v of values)tr.insertCell().textContent=v}
+for(const r of rows.slice(0,5))row('data',[r.id,r.inquiry,r.peak,r.y,r.capacity+'個',r.late+'日']);
+const csv=[Object.keys(rows[0]),...rows.map(Object.values)].map(a=>a.join(',')).join('\r\n');
+el('csv').href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+const [b,i,s]=model.weights.map(x=>x.toFixed(3));
+el('coeff').textContent='z = '+b+' + '+i+' × 見積もり依頼 + '+s+' × 繁忙期。受注確率 = 1 / (1 + exp(−z))';
+el('curve').setAttribute('d',model.history.map((l,j)=>(j?'L':'M')+(42+j*.81)+' '+(120-(l-.35)*310)).join(' '));
+el('orders').textContent=fixed.orders;
+for(const [name,v] of [['固定確率 '+pct(base),fixed],['ロジスティック回帰',learned]]){
+ row('scores',[name,v.brier.toFixed(4),v.logLoss.toFixed(4)]);
+ row('results',[name,v.pre,yen(v.avgCost),pct(v.complete),pct(v.units)]);
+}
+el('delta').textContent='この例では、確率を個別に推定すると、1回あたりの平均費用が'+yen(fixed.avgCost-learned.avgCost)+'下がりました。';
+</script></html>
