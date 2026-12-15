@@ -1,66 +1,78 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Weekstock | 発注数量と納期リスク</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7f4;color:#142f32;font:16px/1.8 "Yu Gothic UI","Meiryo",sans-serif;font-variant-numeric:tabular-nums}
-main,header{width:min(1120px,93%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-header{padding:22px 0}a{color:#096b62;text-underline-offset:4px}nav a{text-decoration:none;font-weight:600;font-size:14px}header b{font:bold 24px Arial;letter-spacing:-1px}b span,em{color:#00836c}
-.hero{display:grid;grid-template-columns:1.28fr 1fr;align-items:center;background:#103f40;color:#fff;padding:32px 4%;border-radius:18px}
-.hero img,svg{width:100%;display:block}.hero p{color:#d1e8e6;margin-bottom:0}.hero small{color:#94eed5;letter-spacing:2px}
-h1{font-size:clamp(26px,3.1vw,41px);line-height:1.45;margin:12px 0;letter-spacing:-.045em}
-h2{font-size:clamp(21px,2.6vw,28px);line-height:1.5;margin:0 0 12px}h3{font-size:18px;margin:8px 0}em{font:700 16px Arial;margin-right:14px}p{margin:6px 0 16px;color:#425b5e}small,footer{font-size:13px;color:#50686a}
-section{border:1px solid #d7e3de;background:white;border-radius:16px;padding:clamp(15px,3vw,34px);margin:20px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.stats div{padding:12px 20px;border-left:3px solid #0b8677;background:#e8f3ef;border-radius:0 8px 8px 0}.stats b{display:block;font:600 clamp(25px,3vw,36px)/1.45 Arial}
-.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:15px}td,th{padding:10px 12px;border-bottom:1px solid #e3ece9}th{background:#edf4f1}td:first-child,th:first-child{text-align:left}
-details{margin-top:15px;border-top:1px solid #dde9e4;padding-top:14px}summary{color:#006b5d;cursor:pointer;font-weight:600}details p{font-size:15px;margin:10px 0}
-input,select,button{font:inherit;color:inherit;accent-color:#007d69;max-width:100%}select,button{padding:6px 14px;border-radius:7px;border:1px solid #b2ccc6;background:white;cursor:pointer}input{width:100%}
-label{display:block;margin:10px 0}output{float:right;font-weight:bold}.calc{background:#113f40;color:white;border-radius:14px;padding:24px}.calc strong{font:bold 38px/1.5 Arial;color:#8eefd1}.calc p{color:#d4ede6;margin:0}
-.legend{margin-top:10px;color:#55666b;font-size:14px}.legend b{color:#087e6d}.legend i{color:#b65b13;font-style:normal}footer{padding:4px 0 40px}code{word-break:break-word}h3+small{display:block}button:hover{background:#eef8f6}
-@media(max-width:740px){.hero,.grid{grid-template-columns:1fr;gap:12px}.hero img{width:72%;margin:auto}.stats div{padding:7px}.stats{gap:5px}.stats small{font-size:11px}.stats b{font-size:21px}header,nav{gap:10px}body{font-size:15px}.hero small{letter-spacing:0}.row{gap:6px}}
-</style></head><body>
-<header><b><span>▥</span> Weekstock</b><nav><a href="#demo">予測を試す</a><a href="#verify">検証結果</a><a href="rush.html">急ぎの注文</a><a href="index.html">週次予測</a></nav></header>
-<main>
-<div class="hero"><div><small>SCMS　／　調達・納品データ分析</small><h1>発注した資材は、<br>納期に間に合うか？</h1><p>先に受けた注文を守りながら、急ぎの注文にどこまで対応できるか。まず、調達した資材が予定より遅れるリスクを調べます。</p></div><img src="route.svg" alt="倉庫から納品先までの輸送と納期"></div>
-<div class="stats"><div><small>分析対象の明細</small><b>4,587</b></div><div><small>発注・受注番号</small><b>2,690</b></div><div><small>テスト期間の遅延率</small><b>3.21%</b></div></div>
-<section id="demo"><h2><em>01</em>発注時点で、遅れをどこまで予測できるか</h2>
-<div class="grid"><div><p>発注数量と発注月を変えると、実績から推定した遅延確率と、遅れた場合の予測日数が変わります。</p>
-<label>明細の数量 <output id="qty"></output><input id="vol" type="range" min="100" max="30000" step="100" value="200"></label>
-<label>発注月 <output id="month"></output><input id="mo" type="range" min="1" max="12" value="6"></label></div>
-<div class="calc" aria-live="polite"><p>予定日を過ぎる確率</p><strong id="risk"></strong><p>遅れた場合の平均日数　<span id="duration"></span></p><p>この明細の期待遅延日数　<span id="exposure"></span></p></div></div>
-<small>入力値は試算用です。モデルは全輸送手段をまとめて推定しています。特急便の確約や、数量を変更した場合の因果効果は示しません。</small>
-<details><summary>中文讲解 · 为什么要分两次预测</summary><p>先用逻辑回归估算晚交概率，再用晚交样本拟合线性回归，估算一旦晚交会晚几天。两者相乘得到包含准时交付情况的期望延迟天数。例如晚交概率为 10%，晚交时平均迟 5 天，合起来就是 0.5 天。它不能替代 A 所需的确定到货保证。</p></details></section>
-<section><h2><em>02</em>納品明細から遅延日数を作る</h2>
-<p>USAID の SCMS には医療物資の発注日、予定納品日、実際の納品日、数量が記録されています。同じ注文でも納品日が異なるため、明細ごとに比較します。記録上の予定日が当初の約束日かどうかは確認できません。</p>
-<div class="scroll"><table><thead><tr><th>元データ</th><th>日付の欠落</th><th>日付の矛盾</th><th>採用した明細</th><th>うち遅延</th></tr></thead><tbody><tr><td>10,324</td><td>−5,732</td><td>−5</td><td>4,587</td><td>255</td></tr></tbody></table></div>
-<svg viewBox="0 0 800 125" role="img" aria-label="説明例。1日発注、8日予定、11日納品で3日遅延">
-<path stroke="#208475" stroke-width="5" d="M68 63H510"/><path stroke="#d97d31" stroke-width="5" d="M510 63H716"/>
-<g fill="#103f40"><circle cx="68" cy="63" r="8"/><circle cx="510" cy="63" r="8"/><circle cx="716" cy="63" r="8"/></g>
-<g font-size="19" fill="#173c40" text-anchor="middle"><text x="68" y="36">1日 発注</text><text x="510" y="36">8日 納品予定</text><text x="716" y="36">11日 納品</text><text x="612" y="105" fill="#a85114">3日遅延</text></g></svg>
-<small>説明用の例。予定日以前なら遅延は0日です。システムへの登録日は納品日と区別します。</small>
-<details><summary>列の定義と除外条件 ／ 中文数据说明</summary><p>PO sent to vendor date 为发单日，Scheduled delivery date 为表中计划日，Delivered to client date 为实际交付日，Delivery recorded date 为登记日。晚交天数 = max(实际日 − 计划日, 0)。计划早于发单的 4 行、实际早于发单的 1 行均剔除。</p><p>Line item quantity 是明细数量，产品包装单位可能不同。大量记录缺少有效日期，样本存在选择偏差。无法核实计划日期是否曾改约，也不能把整张订单的交期等同于单行交期。</p></details></section>
-<section><h2><em>03</em>過去の情報だけで学習する</h2>
-<p>学習には2012年6月までに発注し、同年末までに納品と登録が済んだ明細を使います。半年の間隔を置き、2013〜2014年の発注分を検証します。</p>
-<div class="scroll"><table><thead><tr><th>予測するもの</th><th>手法</th><th>学習</th><th>検証</th></tr></thead><tbody id="counts"></tbody></table></div>
-<p>発注月は、12月と1月が隣り合うように円周上の二つの座標に変換します。数量は大口の影響を抑えるため、遅延予測では対数に変換します。数量モデルが予測するのは同一品目の次の発注明細の数量です。推奨発注量とは区別します。</p>
-<details><summary>数量の予測はいつ行うか ／ 中文特征说明</summary><p>数量模型回答同品下一条采购明细有多大。以品名分组，先找出发单日前已交付且已登记的同品记录，排除同一单号，按发单顺序取最近五行均值及全部历史均值。当天记录不参与，历史不足五行则不预测。模型系数固定，回测期间历史特征随可见记录更新。</p><p>风险模型在数量已知后才使用本行数量。未使用实际到货日、登记日、可能变更的运输方式或计划日期作输入。没有保存发单时的原始快照，假定数量未事后修改。2015 年发单记录不进入测试，避免把不完整年度混入比较。</p></details></section>
-<section><div class="row"><h2><em>04</em>回帰モデルの学習過程</h2><select id="task" aria-label="対象モデル"><option value="risk">遅延の有無</option><option value="days">遅れた場合の日数</option><option value="size">同じ品目の数量</option></select></div>
-<div class="grid"><div><h3 id="method"></h3><p id="desc"></p><small id="fitInfo"></small></div><div><svg id="loss" viewBox="0 0 500 240" role="img" aria-label="学習損失と更新回数"></svg></div></div>
-<details><summary>係数と更新式 ／ 中文拟合步骤</summary><p>每个模型分别用自己的训练样本计算均值 μ 和标准差 σ，做标准化 x′ = (x − μ) / σ。截距和权重从 0 开始。预测分数 z = w₀ + Σ wⱼx′ⱼ。逻辑回归输出 1 / (1 + exp(−z))，线性回归直接输出 z，展示和测试时负数按 0 计。</p>
-<p>每轮对全部训练样本计算预测误差。每个权重减去 0.15 × 平均值[(预测 − 真实值) × 对应输入]。重复 400 次。线性回归训练时用未截断的 z。训练损失下降仅说明对训练记录拟合得更好。</p>
-<div class="scroll"><table><thead><tr><th>入力</th><th>平均 μ</th><th>標準偏差 σ</th><th>係数</th></tr></thead><tbody id="weights"></tbody></table></div></details></section>
-<section id="verify"><div class="row"><h2><em>05</em>過去の平均・中央値と比べる</h2><button id="save">四半期別 CSV ↓</button></div>
-<p>誤差が小さいほど、実際の結果に近い予測です。全手法を同じ対象行で比較しました。</p>
-<div class="scroll"><table><thead><tr><th>検証指標</th><th>学習時の平均</th><th>学習時の中央値</th><th>回帰モデル</th></tr></thead><tbody id="results"></tbody></table></div>
-<h3>発注時期別の遅延率</h3><div class="legend"><b>● 実績</b>　<i>◆ 予測平均</i>　2013年1月〜2014年12月</div>
-<svg id="quarter" viewBox="0 0 810 260" role="img" aria-label="発注四半期ごとの実績遅延率と平均予測確率"></svg>
-<p>遅延率の実績は3.21%、予測平均は6.01%でした。確率の誤差は固定確率からわずかに改善しましたが、遅れを過大に見積もっています。日数と数量は、どちらも学習時の中央値の方が平均絶対誤差を抑えました。</p>
-<details><summary>評価指標と限界 ／ 中文结果说明</summary><p>Brier 是预测概率与 0/1 标签之差的平方均值。MAE 是绝对误差的平均值。线性回归拟合时优化平方损失，评估时按 MAE 比较，因此还加入适合绝对误差的中位数基准。数值越低越好。</p><p>测试期 52 条晚交明细只涉及 21 个单号，不能当成 52 个独立事件。训练期与测试期的平均晚交天数从 33.52 变为 8.19，采购明细平均数量也发生变化。它们提示了跨期差异，不能直接证明误差成因。CSV 中空白表示该季度符合条件的样本不足两条。</p></details></section>
-<section><h2><em>06</em>既存注文を守るための判断</h2>
-<p>ここからは仮想例です。既存顧客Aには納期当日に100個を納品します。急ぎの注文を出した顧客Bには200個を分けて納品できます。Aの納期に必要な数量は、在庫と納期までに確実に届く分で確保します。実績から推定した遅延確率だけでは、Bに回してよい数量は決まりません。</p>
-<div class="grid"><div><label>手元の在庫 <output id="invO"></output><input id="inv" type="range" min="0" max="250" step="10" value="100"></label><label>Aの納期までの確定入荷 <output id="guarO"></output><input id="guar" type="range" min="0" max="150" step="10" value="60"></label></div>
-<div class="calc" aria-live="polite">今日、Bに渡せる上限<br><strong id="limit"></strong><p id="reason"></p></div></div>
-<small>SCMSの遅延率はBの受注確率には使いません。入荷予定と在庫は重複計上しません。</small>
-<details><summary>中文讲解 · 哪些结论可以用于论文</summary><p>A 交期是硬约束。在库 I 与已落实的保底入荷 G 合计不足 100 件时，先补齐 A 的保障。其余情况，今天最多给 B 的数量为 min(200, I, I + G − 100)。未确认的特急货不计入 G。</p><p>SCMS 没有 B 未下单的风险窗口、特急拒单或合同保证记录。下面的急单演示独立使用模拟数据，不能把实际晚交率代入 B 到单概率。后续应采集询单、受理数量、当时承诺日及分批到货流水。</p></details>
-<p><a href="rush.html">別のシミュレーション　Bの受注前に100個を買うか →</a></p></section>
-<footer>資料　USAID / PEPFAR, SCMS Delivery History · <a href="https://data.amerigeoss.org/dataset/supply-chain-shipment-pricing-data">資料目録</a> · <a href="https://github.com/jacobtrcook/supply-chain-freight-cost-prediction/tree/main/data">公開ミラー</a> · <a href="https://github.com/stubb0rn1/weekstock">再現コード</a><br>公開ページには集計結果と係数のみを掲載しています。明細別の遅延を調べたもので、注文全体の調達期間を推定するものではありません。</footer></main>
-<script src="report.js"></script><script src="demo.js"></script></body></html>
+<html lang="ja" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekstock | 納期予測と在庫配分</title>
+<link rel="stylesheet" href="supply.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="#top"><span></span>Weekstock</a>
+<nav><a href="#demo" data-zh="预测">予測</a><a href="#data" data-zh="数据">データ</a><a href="#fit" data-zh="拟合">学習</a><a href="#verify" data-zh="验证">検証</a><a href="#allocation" data-zh="配货">配分</a></nav>
+<div class="switch"><button id="ja" lang="ja">日本語</button><button id="zh" lang="zh-Hans">中文</button></div>
+</div></header>
+<main class="wrap" id="top">
+<div class="hero">
+<div><small data-zh="SCMS　/　采购交付分析">SCMS　/　納品実績の分析</small>
+<h1 data-zh="订好的物料，|能按时到货吗？">発注した資材は、<br>納期に間に合うか？</h1>
+<p data-zh="先估计这批货迟交的概率，再看一旦迟交，平均会晚几天。最后用一笔急单，说明今天能调给客户多少库存。">納品が遅れる確率と、遅れた場合の日数を推定します。最後に、急な注文にどれだけ在庫を回せるか、具体例で考えます。</p></div>
+<img src="route.svg" alt=""></div>
+<div class="stats">
+<div><small data-zh="有效明细">分析対象の明細</small><b>4,587</b><span data-zh="原始记录 10,324 行">元データ 10,324 行</span></div>
+<div><small data-zh="测试期明细">検証対象の明細</small><b>1,621</b><span data-zh="2013–2014 年发单">2013〜2014年発注分</span></div>
+<div><small data-zh="测试期实际迟交率">検証期間の遅延率</small><b>3.21%</b><span data-zh="52 行，涉及 21 个单号">遅延52行（注文番号は21件）</span></div>
+</div>
+<section id="demo">
+<h2><em>01</em><span data-zh="这批货迟交的风险有多大？">納品が遅れる確率は？</span></h2>
+<div class="grid">
+<div>
+<p data-zh="对比两笔不同月份、不同数量的订单，或用滑块单独改变一个条件。">二つの発注例を比較できます。数量と発注月は別々に変えられます。</p>
+<div class="presets"><button data-pair="200,6" data-zh="6 月 · 200">6月 · 数量 200</button><button data-pair="10000,1" data-zh="1 月 · 10,000">1月 · 数量 10,000</button></div>
+<label><span data-zh="明细数量">発注数量</span><output id="qty"></output><input id="vol" type="range" min="100" max="30000" step="100" value="200"></label>
+<label><span data-zh="发单月份">発注月</span><output id="month"></output><input id="mo" type="range" min="1" max="12" value="6"></label>
+</div>
+<div class="calc" aria-live="polite"><div data-zh="预计迟交概率">遅延確率</div><strong id="risk"></strong>
+<div class="track"><div id="chance"></div></div>
+<div class="pair"><span data-zh="迟交时平均晚几天">遅れた場合の平均日数</span><b id="duration"></b></div>
+<div class="pair"><span data-zh="含准时交付的期望延迟">定時納品を含む期待遅延日数</span><b id="exposure"></b></div></div>
+</div>
+<div class="callout" id="math"></div>
+<details></details></section>
+<section id="data">
+<h2><em>02</em><span data-zh="一张采购单，为什么要分行统计？">なぜ注文を明細ごとに見るのか</span></h2>
+<p data-zh="同一张采购单可能分批交付，计划日期也可能不同。美国国际开发署 SCMS 医疗物资数据中，筛选后 2,690 个单号对应 4,587 行明细。">一つの注文でも、品目によって納品予定日が異なることがあります。米国国際開発庁（USAID）の医療物資調達記録では、抽出した2,690の注文番号に対して、明細は4,587行ありました。</p>
+<div class="flow"><div><span data-zh="原始明细">全明細</span><b>10,324</b></div><div><span data-zh="日期缺失">日付の欠落</span><b>−5,732</b></div><div><span data-zh="日期矛盾">日付の矛盾</span><b>−5</b></div><div><span data-zh="保留明细">分析対象</span><b>4,587</b></div></div>
+<h3 data-zh="例子　计划 8 日交付，实际 11 日交付">例　8日に納品予定の品が11日に届いた場合</h3>
+<div class="timeline"><span data-zh="1 日 · 发单">1日 発注</span><span data-zh="8 日 · 计划交付">8日 納品予定</span><span data-zh="11 日 · 实际交付">11日 納品</span></div>
+<p class="caption" data-zh="迟交 3 天。提前或按期交付都记作 0 天。记录中的计划日是否曾改约，无法确认。">遅延は3日です。予定日までに届けば0日とします。記録上の予定日が当初の約束日かどうかは確認できません。</p>
+<details></details></section>
+<section>
+<h2><em>03</em><span data-zh="按发单时间划分训练集和测试集">過去の記録で学習し、その後の発注分で検証</span></h2>
+<div class="period"><div data-zh="训练|截至 2012 年 6 月">学習<br>2012年6月まで</div><div data-zh="等待登记|半年">登録待ち<br>半年</div><div data-zh="测试|2013–2014 年">検証<br>2013〜2014年</div></div>
+<p data-zh="训练只用 2012 年底前已经交付且登记的明细。迟交天数模型只学迟交记录，数量模型至少需要 5 条同品历史，因此三个模型的样本量不同。">2012年末までに納品と登録が済んだ明細で学習します。遅延日数の学習には遅れた明細だけを、数量の学習には同一品目の履歴が5行以上ある明細だけを使います。</p>
+<div class="scroll"><table><thead><tr><th data-zh="预测对象">予測対象</th><th data-zh="模型">手法</th><th data-zh="训练行数">学習行数</th><th data-zh="测试行数">検証行数</th></tr></thead><tbody id="counts"></tbody></table></div>
+<details></details></section>
+<section id="fit">
+<div class="row"><h2><em>04</em><span data-zh="模型怎样从历史中学习？">モデルはどう学習するか</span></h2><select id="task" aria-labelledby="method"><option value="risk" data-zh="是否迟交">遅延の有無</option><option value="days" data-zh="迟交天数">遅延日数</option><option value="size" data-zh="同品数量">同一品目の数量</option></select></div>
+<div class="grid"><div><h3 id="method"></h3><p id="desc"></p><div class="callout" id="fitInfo"></div></div><div><small data-zh="纵轴为训练损失，横轴为更新次数">縦軸は学習時の損失、横軸は更新回数</small><svg id="loss" viewBox="0 0 500 240" role="img"></svg></div></div>
+<details><div class="scroll"><table><thead><tr><th data-zh="输入">入力</th><th data-zh="均值 μ">平均 μ</th><th data-zh="标准差 σ">標準偏差 σ</th><th data-zh="系数">係数</th></tr></thead><tbody id="weights"></tbody></table></div></details></section>
+<section id="verify"><div class="row"><h2><em>05</em><span data-zh="模型能胜过历史平均值吗？">過去の平均や中央値より正確か</span></h2><button id="save" data-zh="导出季度 CSV ↓">四半期別 CSV ↓</button></div>
+<p data-zh="同一行里的结果使用相同的测试样本。绿色标出该行误差最小的方法。">各行で同じ検証データを使い、誤差が最も小さい手法を緑で示しています。</p>
+<div class="scroll"><table><thead><tr><th data-zh="误差指标">誤差の指標</th><th data-zh="训练均值">学習時の平均</th><th data-zh="训练中位数">学習時の中央値</th><th data-zh="回归模型">回帰モデル</th></tr></thead><tbody id="results"></tbody></table></div>
+<h3 data-zh="各季度的实际迟交率与预测值">発注した四半期ごとの遅延率</h3>
+<div class="legend"><b data-zh="● 实际">● 実績</b>　<i data-zh="◆ 预测均值">◆ 予測平均</i>　2013 – 2014</div>
+<svg id="quarter" viewBox="0 0 810 260" role="img"></svg>
+<div class="row quarterly"><label for="period" data-zh="查看季度明细">四半期の内訳</label><select id="period"></select><span id="periodInfo" aria-live="polite"></span></div>
+<div class="callout" data-zh="实际迟交率为 3.21%，平均预测为 6.01%。虽然概率误差略有下降，模型整体上高估了风险。预测迟交天数和数量时，直接用历史中位数的平均绝对误差更小。">実際の遅延率は3.21%、予測平均は6.01%でした。固定確率に比べてスコアはわずかに改善しましたが、全体ではリスクを高く見積もっています。日数と数量では過去の中央値が最も正確でした。</div>
+<details></details></section>
+<section id="allocation"><h2><em>06</em><span data-zh="配货算例　今天最多能给 B 多少件？">配分例　今日、Bに何個渡せるか</span></h2>
+<p data-zh="假设客户 A 的 100 件必须在交期当天交齐。客户 B 急需 200 件，可以分批收货。只有确定能在 A 交期前或当天到货的数量，才能用来保障 A。">ここからは仮想例です。顧客Aには納期当日に100個を納めます。急ぎの注文を出した顧客Bには200個を分けて納品できます。Aの分を確保する際は、納期までに入荷が確定した数量だけを在庫に加えます。</p>
+<div class="grid"><div><label><span data-zh="现有库存">手元の在庫</span><output id="invO"></output><input id="inv" type="range" min="0" max="250" step="10" value="100"></label><label><span data-zh="A 交期内保证到货">Aの納期までの確定入荷</span><output id="guarO"></output><input id="guar" type="range" min="0" max="150" step="10" value="60"></label></div>
+<div class="calc" aria-live="polite"><span data-zh="今天可给 B 的上限">今日Bに渡せる上限</span><br><strong id="limit"></strong><p id="reason"></p></div></div>
+<details></details>
+<div class="row links"><a href="rush.html" data-zh="急单模拟（日语） →">急な注文に備えて買うか →</a><a href="index.html" data-zh="周需求预测（日语） →">週次需要の予測 →</a></div></section>
+<footer>USAID / PEPFAR · SCMS Delivery History　<a href="https://data.amerigeoss.org/dataset/supply-chain-shipment-pricing-data" data-zh="数据目录">資料目録</a> · <a href="https://github.com/jacobtrcook/supply-chain-freight-cost-prediction/tree/main/data" data-zh="镜像">公開ミラー</a> · <a href="https://github.com/stubb0rn1/weekstock" data-zh="复现代码">再現コード</a></footer>
+</main>
+<script src="report.js"></script><script src="notes.js"></script><script src="demo.js?v=2"></script>
+</body></html>

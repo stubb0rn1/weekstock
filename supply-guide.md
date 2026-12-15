@@ -1,6 +1,8 @@
 # 从真实采购明细到 A、B 配货演示
 
-[打开日语演示](https://stubb0rn1.github.io/weekstock/supply.html)。每节底部可以展开中文解释。第 1 至 5 节使用真实采购明细做历史检验，第 6 节是论文的配货算例。
+[中文演示](https://stubb0rn1.github.io/weekstock/supply.html?lang=zh) · [日语演示](https://stubb0rn1.github.io/weekstock/supply.html)
+
+页面上方可以切换语言。采购预测使用真实的历史交付明细，A、B 的配货部分采用论文中的假设情景。
 
 ## 1　先界定能回答的问题
 
@@ -16,7 +18,7 @@ SCMS 记录的是公共卫生物资的交付，并非研究企业的 A、B 客�
 
 ## 2　原始记录如何变成训练表
 
-运行 python prepare.py。脚本从 [公开镜像](https://github.com/jacobtrcook/supply-chain-freight-cost-prediction/tree/main/data) 读取 USAID / PEPFAR SCMS，验证文件哈希后，把品名和单号转换为分组标识。明细只保存在本地。参见[数据目录](https://data.amerigeoss.org/dataset/supply-chain-shipment-pricing-data)和[使用说明](https://datasets.ai/datasets/pepfar-supply-chain-management-system-scms-delivery-history)。
+运行 `python prepare.py`。脚本从 [公开镜像](https://github.com/jacobtrcook/supply-chain-freight-cost-prediction/tree/main/data) 读取 USAID / PEPFAR SCMS，验证文件哈希后，把品名和单号转换为分组标识。明细只保存在本地。参见[数据目录](https://data.amerigeoss.org/dataset/supply-chain-shipment-pricing-data)和[使用说明](https://datasets.ai/datasets/pepfar-supply-chain-management-system-scms-delivery-history)。
 
 从 10,324 行中剔除缺有效日期的 5,732 行，计划日期早于发单的 4 行，实际日期早于发单的 1 行。剩下 4,587 行，对应 2,690 个单号。不能把同一单号下不同交期的明细当成一张完整订单的提前期。
 
@@ -31,7 +33,7 @@ SCMS 记录的是公共卫生物资的交付，并非研究企业的 A、B 客�
 
 ## 4　模型怎样拟合
 
-打开 supply.js 的 fit。每个任务单独计算训练均值和标准差，把输入转换为标准分。系数从零开始，每轮计算全部样本的平均梯度。学习率 0.15，更新 400 轮。网页第 4 节可切换三条训练损失曲线，并查看系数。
+打开 `supply.js` 中的 `fit` 函数。每个任务单独计算训练均值和标准差，把输入转换为标准分。系数从零开始，每轮计算全部样本的平均梯度。学习率 0.15，更新 400 轮。网页上可切换三条训练损失曲线，并查看系数。
 
 举例看晚交概率。训练有 2,359 行，其中 162 行晚交。第 0 轮预测都是 0.5。截距梯度为 0.5 − 162/2359 ≈ 0.4313，所以第 1 轮截距更新到 −0.0647。其他权重还要分别乘以对应标准分，再取平均。
 
@@ -41,7 +43,7 @@ SCMS 记录的是公共卫生物资的交付，并非研究企业的 A、B 客�
 
 Brier 分数衡量概率预测误差。固定历史比例为 0.03239，逻辑回归为 0.03225，差距很小。测试期平均预测 6.01%，实际 3.21%，不能据此声称概率已经可靠。晚交日数和数量按绝对误差评估，历史中位数均优于线性回归。不同物料单位、极端数量和不同时期的交付环境值得进一步分开检验。
 
-演示第 6 节。A 要 100 件，B 要 200 件。在库 100、保证到货 60，今天最多给 B 60 件。把保证到货调到 0，今天可给 B 的数量也变为 0。把库存再降到 90，连 A 都缺少 10 件的确定保障。预计会到的特急货不能当成已经保证的货。
+配货演示中，A 要 100 件，B 要 200 件。在库 100、保证到货 60，今天最多给 B 60 件。把保证到货调到 0，今天可给 B 的数量也变为 0。把库存再降到 90，连 A 都缺少 10 件的确定保障。预计会到的特急货不能当成已经保证的货。
 
 费用目标仍然是保证 A 的交付后最小化期望总费用。真实数据这一页只做预测与可行性判断。急单页单独比较两种模拟采购方案，尚未求解多日联合优化。
 

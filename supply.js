@@ -30,12 +30,12 @@ const Supply=(()=>{
      let end=i+1;
      while(end<rows.length&&rows[end][0]===rows[i][0])end++;
      for(let j=i;j<end;j++){
-       const [po,due,actual,qty,mode,item,logged,order]=rows[j];
+       const [po,due,actual,qty,,item,logged,order]=rows[j];
        const past=(hist.get(item)||[]).filter(r=>r.order!==order&&r.logged&&r.logged<po&&r.actual<po);
        const late=Math.max(0,days(actual,due));
        const month=2*Math.PI*(Number(po.slice(5,7))-1)/12;
        const size=past.length>=5?[mean(past.slice(-5).map(r=>r.qty)),mean(past.map(r=>r.qty))]:null;
-       result.push({po,due,actual,qty,mode,item,logged,order,late,size,
+       result.push({po,actual,qty,item,logged,order,late,size,
          x:[Math.log1p(qty),Math.sin(month),Math.cos(month)]});
      }
      for(let j=i;j<end;j++){
