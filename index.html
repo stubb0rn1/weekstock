@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekstock | 需要予測と在庫計画</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#122e33;font:15px/1.6 "Yu Gothic UI",sans-serif}
+main{max-width:1090px;margin:auto;padding:28px 4%}header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid #cedcda;padding-bottom:20px}b{font:bold 22px Arial;letter-spacing:-1px}b span{color:#00836c}
+h1{font-size:clamp(23px,4vw,34px);margin:28px 0 4px}h2{font-size:17px;margin:0}small,p,footer{color:#52696b;font-size:13px}p{margin:5px 0 16px}
+button,select,input{font:inherit;border:1px solid #cad7d5;border-radius:7px;padding:7px 10px;background:white;color:inherit}button,select{cursor:pointer}button:hover{background:#daf4eb}
+section,article{background:white;border:1px solid #dce5e2;border-radius:14px;padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}strong{font:600 36px/1.5 Arial;display:block;font-variant-numeric:tabular-nums}
+article:last-child{background:#103f40;color:white}article:last-child small{color:#b7e6dc}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:10px;border-bottom:1px solid #e4eceb}th{font-size:13px;color:#516968}td:first-child,th:first-child{text-align:left}
+tr.active{background:#e5f7f1}svg{width:100%;display:block}input[type=number]{width:100px}input[type=range]{vertical-align:middle;accent-color:#00836c}
+details{margin:14px 0}summary{cursor:pointer}#error{color:#a63520}a{color:#006956}
+@media(max-width:640px){.grid{grid-template-columns:1fr;gap:0}article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px}article small{width:100%}strong{font-size:26px}section{padding:12px}#plot{overflow:auto}svg{min-width:640px}}
+</style>
+<main>
+<header><b><span>▥</span> Weekstock</b><div><button id="reset">デモに戻す</button> <button id="open">CSV 読み込み</button><input type="file" hidden id="file" accept=".csv"></div></header>
+<h1>来週、何個発注する？</h1>
+<p id="source"></p><div role="alert" id="error"></div>
+<section class="row">
+<label>予測手法　<select id="method"><option>前週と同じ</option><option>直近4週平均</option><option selected>リッジ回帰</option></select></label>
+<label>欠品コスト <input type="range" min="1" max="12" value="4" id="ratio"><output id="multiple"></output></label>
+<label>手元在庫　<input id="onhand" type="number" min="0" max="9999999" value="40"> 個</label>
+</section>
+<div class="grid">
+<article>来週の需要予測<strong id="point"></strong><small>過去の実績から推定</small></article>
+<article>目標在庫<strong id="target"></strong><small id="quantile"></small></article>
+<article>推奨発注量<strong id="order"></strong><small id="calc"></small></article>
+</div>
+<section><div class="row"><h2>直近26週の検証と翌週の計画</h2><small>━ 実績　<span style="color:#00836c">━ 予測</span>　<span style="color:#ae5b14">┄ 目標在庫</span></small></div>
+<div id="plot"></div><small>末尾の色付き領域は翌週。各点にカーソルを合わせると数量を確認できます。</small></section>
+<section><div class="row"><h2>手法別の成績</h2><button id="save">検証結果を保存 ↓</button></div>
+<div style="overflow:auto"><table><thead><tr><th>予測手法</th><th>平均絶対誤差（個）</th><th>欠品週数</th><th>合計コスト（仮想単位）</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p>余剰1個のコストを1とし、欠品1個のコストを倍率で指定。各週を独立に評価し、手元在庫は翌週の発注量だけに反映します。</p>
+<details><summary>計算方法と前提</summary>予測日より前の26週の予測誤差（実績－予測）から、欠品単価÷（欠品単価＋余剰単価）に対応する分位点を求め、予測に加算します。発注分は週初までに届く前提です。入荷待ちや最低発注量は考慮しません。</details>
+<details><summary>自分のデータで試す</summary>UTF-8 の CSV で先頭行は week,demand。週番号は1から連番、需要は非負整数、104〜520週。欠品で失われた需要は販売数だけでは分かりません。処理はブラウザ内で完結します。 <a id="sample" download="sample.csv">サンプルを保存</a></details>
+</section><footer>WEEKSTOCK　/　週次・単一商品　/　学習用シミュレーター</footer></main>
+<script src="model.js"></script><script src="app.js"></script></html>
